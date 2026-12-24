@@ -4,6 +4,8 @@ from select import select
 from socket import AF_INET, SOCK_STREAM, socket
 from typing import Callable
 
+from .dispatcher import SerialDispatcher
+
 
 class Serial(ABC):
     """A protocol for Serial transport classes."""
@@ -39,6 +41,7 @@ class SerialTCP(Serial):
         self.receiver: Callable[[bytes], None] | None = None
         self.background: threading.Thread | None = None
         self.stop_flag = threading.Event()
+        self.dispatcher = SerialDispatcher(self)
 
     def connect(self) -> None:
         """Connect to the serial device over TCP."""
@@ -46,6 +49,7 @@ class SerialTCP(Serial):
         self.connection.connect((self.host, self.port))
         self.stop_flag.clear()
         self.background = threading.Thread(target=self._receive_data, daemon=True)
+        self.set_receive_callback(self.dispatcher.dispatch)
         self.background.start()
 
     def disconnect(self) -> None:
