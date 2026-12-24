@@ -1,0 +1,27 @@
+from pytk.av.projectors.projector import Projector
+from pytk.transport.serial import SerialTCP
+
+from .driver import hDriver
+from .power import ChristieHPower
+
+
+class ChristieH(Projector):
+    """A class representing a Christie H series projector."""
+
+    def __init__(self, name: str, device_id: str, serial_number: str, transport: SerialTCP):
+        super().__init__(name, device_id, serial_number)
+        self.transport = transport
+        self._driver = hDriver(self)
+        self.power = ChristieHPower(self)
+
+    def connect(self) -> None:
+        """Connect to the Christie H series projector."""
+        try:
+            self.transport.connect()
+            print(f"Connected to server {self.transport.host}:{self.transport.port}")
+        except Exception as e:
+            raise e
+
+    def disconnect(self) -> None:
+        """Disconnect from the Christie H series projector."""
+        self.transport.disconnect()
