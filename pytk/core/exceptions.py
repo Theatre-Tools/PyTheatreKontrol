@@ -60,3 +60,6 @@ class DriverError(PyTKError):
 
 class BusyError(PyTKError):
     pass
+
+class FeatureNotSupported(PyTKError):
+    pass
