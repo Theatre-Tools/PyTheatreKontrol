@@ -34,3 +34,6 @@ class ProjectorPowerControl(PowerControl):
     def get_power_state(self) -> _powerState:
         """Get the current power state of the projector."""
         return self.projector._driver.get_raw_power_state()
+
+    def __call__(self) -> _powerState:
+        return self.projector._driver.get_raw_power_state()

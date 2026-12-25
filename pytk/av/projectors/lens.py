@@ -33,18 +33,18 @@ class BaseLensDriver(Protocol):
 
 
 class LensShutter:
-    def __init__(self, driver: BaseLensDriver):
-        self.driver = driver
+    def __init__(self, _driver: BaseLensDriver):
+        self._driver = _driver
 
     def open(self) -> None:
-        self.driver.set_shutter(shutter=True)
+        self._driver.set_shutter(shutter=True)
 
     def close(self) -> None:
-        self.driver.set_shutter(shutter=False)
+        self._driver.set_shutter(shutter=False)
 
     @property
     def state(self) -> ShutterStates:
-        return self.driver.get_shutter_state()
+        return self._driver.get_shutter_state()
 
     def __repr__(self) -> str:
         return f"<LensShutter state={self.state.value}>"
@@ -59,7 +59,7 @@ class Lens:
     def __init__(self, driver: BaseLensDriver, details: LenseDetails):
         self.driver = driver
         self.details = details
-        self.shutter = LensShutter(driver=driver)
+        self.shutter = LensShutter(_driver=driver)
 
     def set_zoom(self, zoom: float) -> None:
         if not 0.0 <= zoom <= 100:
