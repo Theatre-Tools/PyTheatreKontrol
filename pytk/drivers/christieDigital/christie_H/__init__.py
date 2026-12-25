@@ -13,7 +13,7 @@ class ChristieH(Projector):
         self.transport = transport
         self._driver = hDriver(self)
         self.power = ChristieHPower(self)
-        self.lasterr: str | None = None
+        self.lasterr: bytes | None = None
         self.model_name: str | None = None
         self.tempurature_unit: str = "°C"
         self.tempurature: float | None = None
