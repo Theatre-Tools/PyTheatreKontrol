@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from pytk.av.projectors.projectorPower import _powerState
 
 from ....av.projectors.projectorPower import ProjectorPowerControl
-from ....core.exceptions import FeatureNotSupported
+from ....core.exceptions import UnsupportedCapabilityError
 
 if TYPE_CHECKING:
     from . import ChristieH
@@ -21,7 +21,7 @@ class ChristieHPower(ProjectorPowerControl):
         self.projector._driver.poweroff()
 
     def cool(self):
-        raise FeatureNotSupported(
+        raise UnsupportedCapabilityError(
             f"The selected projector {self.projector.model_name}, or it's Driver do not support that feature."
         )
 
