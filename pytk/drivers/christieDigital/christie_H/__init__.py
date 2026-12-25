@@ -15,7 +15,9 @@ class ChristieH(Projector):
         self.power = ChristieHPower(self)
         self.lasterr: str | None = None
         self.model_name: str | None = None
+        self.tempurature_unit: str = "°C"
         self.tempurature: float | None = None
+        self.dhcp: bool | None = None
 
     def connect(self) -> None:
         """Connect to the Christie H series projector."""
