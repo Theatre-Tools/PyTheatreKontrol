@@ -15,6 +15,13 @@ class hDriver(ProjectorTransportDriver):
         self.projector = projector
         self.conn = projector.transport
 
+    def _background_tasks(self):
+        """These tasks run every 5 minutes to update statistical information and other non critical system info.
+        These tasks should NOT be used for Mission critical infomation, e.g. Lamp blow events, system errors etc.
+        For the Christie H Series (and most Christie Model lines), you are best relying on SNMP for trap infomation.
+        """
+        pass
+
     def poweron(self):
         self.conn.send(b"(PWR 1)")
 
