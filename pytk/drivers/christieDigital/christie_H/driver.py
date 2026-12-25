@@ -4,7 +4,10 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from requests import Response
+
 from pytk.av.projectors.source import sourceStatus
+from pytk.transport.serial import SerialTCP
 
 from ....av.projectors.driver import ProjectorTransportDriver
 from ....av.projectors.projectorPower import _powerState
@@ -14,6 +17,16 @@ if TYPE_CHECKING:
     from . import ChristieH
 
 FRAME_RE = re.compile(r"^\(\s*([^!\s]+)!(\S+)\s+(.*)\s*\)$")
+
+
+def get_lamp_hours(conn: SerialTCP, lamp: int) -> float:
+    send = f"LIF+L{lamp}H?"
+    receive = f"LIF+LP{lamp}H!"
+    response = conn.dispatcher.call_handler.call(f"Lamp {lamp}", send.encode("ASCII"), receive.encode("ASCII"))
+    if response:
+        return float(str(response).split("!")[1])
+    else:
+        raise Exception(f"Unexpected response {response}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,7 +85,7 @@ class hDriver(ProjectorTransportDriver):
         """
 
         # Get the last serial error:
-        error = self.conn.dispatcher.call_handler.call("Error", b'LSE?', b'LSE!')
+        error = self.conn.dispatcher.call_handler.call("Error", b"LSE?", b"LSE!")
         if error and isinstance(error, bytes):
             self.projector.lasterr = error
 
@@ -116,8 +129,10 @@ class hDriver(ProjectorTransportDriver):
     def get_raw_source_status(self, source_number: int) -> sourceStatus:
         raise NotImplementedError
 
-    def get_raw_lamp_hours(self) -> int | float | None:
-        raise NotImplementedError
+    def get_raw_lamp_hours(self, lamp: int = 1) -> int | float | None:
+        response = get_lamp_hours(self.conn, lamp)
+        if response:
+            return response
 
 
 def get_master_status(self: hDriver) -> list[StatusResponse]:
