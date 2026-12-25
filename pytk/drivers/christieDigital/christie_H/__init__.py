@@ -13,6 +13,9 @@ class ChristieH(Projector):
         self.transport = transport
         self._driver = hDriver(self)
         self.power = ChristieHPower(self)
+        self.lasterr: str | None = None
+        self.model_name: str | None = None
+        self.tempurature: float | None = None
 
     def connect(self) -> None:
         """Connect to the Christie H series projector."""
