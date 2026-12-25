@@ -1,3 +1,5 @@
+import threading
+
 from pytk.av.projectors.projector import Projector
 from pytk.transport.serial import SerialTCP
 
@@ -18,12 +20,15 @@ class ChristieH(Projector):
         self.tempurature_unit: str = "°C"
         self.tempurature: float | None = None
         self.dhcp: bool | None = None
+        self.monthread: threading.Thread | None = None
 
     def connect(self) -> None:
         """Connect to the Christie H series projector."""
         try:
             self.transport.connect()
             print(f"Connected to server {self.transport.host}:{self.transport.port}")
+            self._driver._init_tasks()
+            self.monthread = threading.Thread(target=self._driver._background_tasks())
         except Exception as e:
             raise e
 

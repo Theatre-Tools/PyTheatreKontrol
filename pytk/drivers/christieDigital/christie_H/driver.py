@@ -1,5 +1,6 @@
 import re
 import shlex
+import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -70,7 +71,22 @@ class hDriver(ProjectorTransportDriver):
         For the Christie H Series (and most Christie Model lines), you are best relying on SNMP for trap infomation.
         """
 
-        pass
+        # Get the last serial error:
+        error = self.conn.dispatcher.call_handler.call("Error", b'LSE?', b'LSE!')
+        if error and isinstance(error, bytes):
+            self.projector.lasterr = error
+
+        # Get general system infomation and update the projector status
+        status = get_master_status(self)
+        temp = next((d for d in status if d.parameter == "System Temperature"), None)
+        if temp:
+            if str(temp.value).endswith("F"):
+                self.projector.tempurature_unit = "°F"
+            else:
+                self.projector.tempurature_unit = "°C"
+            self.projector.tempurature = float(str(temp.value)[:-1])
+
+        time.sleep(300)
 
     def poweron(self):
         self.conn.send(b"(PWR 1)")
