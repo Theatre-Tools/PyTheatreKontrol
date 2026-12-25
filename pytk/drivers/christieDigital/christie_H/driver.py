@@ -4,8 +4,6 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from requests import Response
-
 from pytk.av.projectors.source import sourceStatus
 from pytk.transport.serial import SerialTCP
 
