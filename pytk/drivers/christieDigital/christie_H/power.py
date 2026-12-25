@@ -21,7 +21,9 @@ class ChristieHPower(ProjectorPowerControl):
         self.projector._driver.poweroff()
 
     def cool(self):
-        raise FeatureNotSupported
+        raise FeatureNotSupported(
+            f"The selected projector {self.projector.model_name}, or it's Driver do not support that feature."
+        )
 
     def get_power_state(self) -> _powerState:
         return self.projector._driver.get_raw_power_state()
