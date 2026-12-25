@@ -1,3 +1,6 @@
+import re
+import shlex
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from pytk.av.projectors.source import sourceStatus
@@ -9,17 +12,64 @@ from ....core.exceptions import FeatureNotSupported
 if TYPE_CHECKING:
     from . import ChristieH
 
+FRAME_RE = re.compile(r"^\(\s*([^!\s]+)!(\S+)\s+(.*)\s*\)$")
+
+
+@dataclass(frozen=True, slots=True)
+class StatusResponse:
+    code: str  # e.g. "000" (or "SST!000" if you don't split on '!')
+    parameter: str  # e.g. "DWU550-G"
+    value: str | bool | float  # e.g. "Model Name"
+
+    @classmethod
+    def parse(cls, message: bytes | str) -> "StatusResponse":
+        text = message.decode("utf-8", errors="replace") if isinstance(message, bytes) else str(message)
+        match = FRAME_RE.match(text.strip())
+        if not match:
+            raise ValueError(f"Unexpected status frame: {text!r}")
+
+        _prefix, code, rest = match.groups()
+        parts = shlex.split(rest, posix=True)
+        if len(parts) < 2:
+            raise ValueError(f"Missing parameter/value in frame: {text!r}")
+
+        parameter, value = parts[0], " ".join(parts[1:])
+        return cls(code=code, parameter=parameter, value=value)
+
 
 class hDriver(ProjectorTransportDriver):
     def __init__(self, projector: ChristieH):
         self.projector = projector
         self.conn = projector.transport
 
+    def _init_tasks(self):
+        status = get_master_status(self)
+        model = next((d for d in status if d.parameter == "Model Name"), None)
+        if model:
+            self.projector.model_name = str(model.value)
+        serial = next((d for d in status if d.parameter == "Serial Number"), None)
+        if serial:
+            self.projector.serial_number = str(serial.value)
+        dhcp = next((d for d in status if d.parameter == "DHCP"), None)
+        if dhcp:
+            if dhcp.value == "true":
+                self.projector.dhcp = True
+            else:
+                self.projector.dhcp = False
+        temp = next((d for d in status if d.parameter == "System Temperature"), None)
+        if temp:
+            if str(temp.value).endswith("F"):
+                self.projector.tempurature_unit = "°F"
+            else:
+                self.projector.tempurature_unit = "°C"
+            self.projector.tempurature = float(str(temp.value)[:-1])
+
     def _background_tasks(self):
         """These tasks run every 5 minutes to update statistical information and other non critical system info.
         These tasks should NOT be used for Mission critical infomation, e.g. Lamp blow events, system errors etc.
         For the Christie H Series (and most Christie Model lines), you are best relying on SNMP for trap infomation.
         """
+
         pass
 
     def poweron(self):
@@ -52,3 +102,13 @@ class hDriver(ProjectorTransportDriver):
 
     def get_raw_lamp_hours(self) -> int | float | None:
         raise NotImplementedError
+
+
+def get_master_status(self: hDriver) -> list[StatusResponse]:
+    status_all = self.conn.dispatcher.call_handler.call(
+        "Status_All",
+        send_bytes=b"(SST?)",
+        recv_prefix=b"SST!",
+        max_responses=25,
+    )
+    return [StatusResponse.parse(str(message)) for message in status_all]
