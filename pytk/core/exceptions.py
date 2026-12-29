@@ -1,3 +1,5 @@
+
+
 class PyTKError(Exception):
     """Base class for all PyTK exceptions."""
 
@@ -63,3 +65,15 @@ class BusyError(PyTKError):
 
 class FeatureNotSupported(PyTKError):
     pass
+
+class SerialTransportError(PyTKError):
+    """Base exception for all serial transport errors."""
+
+class SerialConnectionError(SerialTransportError):
+    """Raised when connecting or disconnecting fails."""
+
+class SerialNotConnectedError(SerialTransportError):
+    """Raised when attempting an operation on a closed transport."""
+
+class SerialIOError(SerialTransportError):
+    """Raised when reading or writing data fails."""
