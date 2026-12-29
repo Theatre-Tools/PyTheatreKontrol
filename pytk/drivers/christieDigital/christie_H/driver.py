@@ -17,10 +17,14 @@ if TYPE_CHECKING:
 FRAME_RE = re.compile(r"^\(\s*([^!\s]+)!(\S+)\s+(.*)\s*\)$")
 
 
+def encode(data) -> bytes:
+    return data.encode("ASCII")
+
+
 def get_lamp_hours(conn: SerialTCP, lamp: int) -> float:
     send = f"LIF+L{lamp}H?"
     receive = f"LIF+LP{lamp}H!"
-    response = conn.dispatcher.call_handler.call(f"Lamp {lamp}", send.encode("ASCII"), receive.encode("ASCII"))
+    response = conn.dispatcher.call_handler.call(f"Lamp {lamp}", encode(send), encode(receive))
     if response:
         return float(str(response).split("!")[1])
     else:

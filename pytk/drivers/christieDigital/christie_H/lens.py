@@ -2,6 +2,7 @@ from pytk.transport.serial import SerialTCP
 
 from ....av.projectors.lens import BaseLensDriver, ShutterStates
 from ....core.exceptions import FeatureNotSupported, InvalidResponseError
+from .driver import encode
 
 
 class ChristieHMountLens(BaseLensDriver):
@@ -17,14 +18,15 @@ class ChristieHMountLens(BaseLensDriver):
 
     def set_zoom(self, zoom: float) -> None:
         sendstring = f"(ZOM {zoom})"
-        self.conn.send(sendstring.encode("ASCII"))
+        self.conn.send(encode(sendstring))
 
     def get_focus(self) -> float:
         raise FeatureNotSupported("The Christie H series does not support focus feedback over it's API")
 
     def set_focus(self, focus: float) -> None:
         sendstring = f"(FCS {focus})"
-        self.conn.send(sendstring.encode("ASCII"))
+        with self.conn.conn as conn:
+            conn.send(encode(sendstring))
 
     def get_shutter_state(self) -> ShutterStates:
         state = self.conn.dispatcher.call_handler.call("Shutter State", b"(SHU?)", b"SHU!")
