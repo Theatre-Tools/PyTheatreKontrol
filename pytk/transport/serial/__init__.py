@@ -1,16 +1,55 @@
 import threading
 from abc import ABC, abstractmethod
+from contextlib import contextmanager
 from select import select
 from socket import AF_INET, SOCK_STREAM, socket
 from typing import Callable
 
 import serial
 
+from ...core.exceptions import SerialIOError, SerialNotConnectedError, SerialTransportError
 from .dispatcher import SerialDispatcher
 
 
 class Serial(ABC):
     """A protocol for Serial transport classes."""
+
+    def __init__(self, auto_connect: bool = True) -> None:
+        self.auto_connect = auto_connect
+        self._io_lock = threading.RLock()
+        self.receiver: Callable[[bytes], None] | None = None
+        self.background: threading.Thread | None = None
+        self.stop_flag = threading.Event()
+        self.dispatcher = SerialDispatcher(self)
+
+    def __enter__(self) -> "Serial":
+        self.connect()
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        try:
+            self.disconnect()
+        except SerialNotConnectedError:
+            pass
+
+    @property
+    @contextmanager
+    def conn(self):
+        """Thread safe method to write and read from a serial connection without closing on exit"""
+        with self._io_lock:
+            if not self.is_connected():  # type: ignore
+                if self.auto_connect:
+                    self.connect()
+                else:
+                    raise SerialNotConnectedError("Serial connection not active and auto_connect is disabled.")
+            try:
+                yield self
+            except SerialIOError:
+                try:
+                    self.disconnect()
+                except SerialTransportError:
+                    pass
+                raise
 
     @abstractmethod
     def connect(self) -> None:
@@ -43,11 +82,15 @@ class SerialRS232(Serial):
         self.background: threading.Thread | None = None
         self.stop_flag = threading.Event()
         self.dispatcher = SerialDispatcher(self)
-        self.ser: serial.Serial | None = None
+        self.connection: serial.Serial | None = None
+
+    @property
+    def is_connected(self) -> bool:
+        return self.connection is not None
 
     def connect(self):
         """Connect to the serial device over RS232."""
-        self.ser = serial.Serial(
+        self.connection = serial.Serial(
             port=self.device,
             baudrate=self.baud_rate,
             bytesize=serial.EIGHTBITS,
@@ -62,18 +105,18 @@ class SerialRS232(Serial):
 
     def disconnect(self):
         """Disconnect from the serial device over RS232."""
-        if self.ser and self.background:
+        if self.connection and self.background:
             self.stop_flag.set()
             self.background.join()
-            self.ser.close()
-            self.ser = None
+            self.connection.close()
+            self.connection = None
             self.background = None
         else:
             raise RuntimeError("Not connected to the serial device.")
 
     def send(self, data: bytes):
-        if self.ser and self.background:
-            self.ser.write(data)
+        if self.connection and self.background:
+            self.connection.write(data)
         else:
             raise RuntimeError("No serial connection")
 
@@ -81,10 +124,10 @@ class SerialRS232(Serial):
         self.receiver = receiver
 
     def _receive_data(self) -> None:
-        while not self.stop_flag.is_set() and self.ser and self.ser.is_open:
+        while not self.stop_flag.is_set() and self.connection and self.connection.is_open:
             try:
-                bytes_waiting = self.ser.in_waiting
-                data = self.ser.read(bytes_waiting or 1)
+                bytes_waiting = self.connection.in_waiting
+                data = self.connection.read(bytes_waiting or 1)
                 if data and self.receiver:
                     self.receiver(data)
             except serial.SerialException:
@@ -102,6 +145,10 @@ class SerialTCP(Serial):
         self.background: threading.Thread | None = None
         self.stop_flag = threading.Event()
         self.dispatcher = SerialDispatcher(self)
+
+    @property
+    def is_connected(self) -> bool:
+        return self.connection is not None
 
     def connect(self) -> None:
         """Connect to the serial device over TCP."""
