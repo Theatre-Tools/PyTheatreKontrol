@@ -1,16 +1,19 @@
 import threading
 
+from pytk.av.projectors.lens import Lens, LenseDetails
 from pytk.av.projectors.projector import Projector
+from pytk.av.projectors.supported_features import sourceTypes, supportedFeatures
 from pytk.transport.serial import SerialTCP
 
 from .driver import hDriver
+from .lens import ChristieHMountLens
 from .power import ChristieHPower
 
 
 class ChristieH(Projector):
     """A class representing a Christie H series projector."""
 
-    def __init__(self, name: str, device_id: str, serial_number: str, transport: SerialTCP):
+    def __init__(self, name: str, device_id: str, serial_number: str, transport: SerialTCP, lens: LenseDetails):
         super().__init__(name, device_id, serial_number)
         self.transport = transport
         self._driver = hDriver(self)
@@ -21,6 +24,21 @@ class ChristieH(Projector):
         self.tempurature: float | None = None
         self.dhcp: bool | None = None
         self.monthread: threading.Thread | None = None
+        self.lens_details = lens
+        self.lens = Lens(driver=ChristieHMountLens(conn=transport), details=lens)
+        self.features = supportedFeatures(
+            zoom=True,
+            focus=True,
+            shutter=True,
+            interchangeable_lens=True,
+            sources=2,
+            source_type=sourceTypes.UHP,
+            resolution="1920x1200px",
+            source_wattage=450,
+            inputs=["HDMI1", "HDMI2", "SDI3G"],
+            outputs=[],
+            control_protocols=["Serial over IP", "RS232"],
+        )
 
     def connect(self) -> None:
         """Connect to the Christie H series projector."""
