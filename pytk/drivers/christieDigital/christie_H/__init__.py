@@ -1,12 +1,12 @@
 import threading
 
-from pytk.av.projectors.lens import Lens, LenseDetails
+from pytk.av.projectors.lens import LenseDetails
 from pytk.av.projectors.projector import Projector
 from pytk.av.projectors.supported_features import sourceTypes, supportedFeatures
 from pytk.transport.serial import SerialTCP
 
 from .driver import hDriver
-from .lens import ChristieHMountLens
+from .lens import ChristieHMountLens, ChristieHMountLensDriver
 from .power import ChristieHPower
 
 
@@ -25,7 +25,7 @@ class ChristieH(Projector):
         self.dhcp: bool | None = None
         self.monthread: threading.Thread | None = None
         self.lens_details = lens
-        self.lens = Lens(driver=ChristieHMountLens(conn=transport), details=lens)
+        self.lens = ChristieHMountLens(driver=ChristieHMountLensDriver(conn=transport), details=lens)
         self.features = supportedFeatures(
             zoom=True,
             focus=True,
