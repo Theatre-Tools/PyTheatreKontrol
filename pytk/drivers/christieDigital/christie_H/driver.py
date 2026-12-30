@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from pytk.av.projectors.source import sourceStatus
-from pytk.transport.serial import SerialTCP
+from pytk.transport.serial import Serial
 
 from ....av.projectors.driver import ProjectorTransportDriver
 from ....av.projectors.projectorPower import _powerState
@@ -21,7 +21,7 @@ def encode(data) -> bytes:
     return data.encode("ASCII")
 
 
-def get_lamp_hours(conn: SerialTCP, lamp: int) -> float:
+def get_lamp_hours(conn: Serial, lamp: int) -> float:
     send = f"LIF+L{lamp}H?"
     receive = f"LIF+LP{lamp}H!"
     response = conn.dispatcher.call_handler.call(f"Lamp {lamp}", encode(send), encode(receive))
@@ -137,8 +137,8 @@ class hDriver(ProjectorTransportDriver):
             return response
 
 
-def get_master_status(self: hDriver | SerialTCP) -> list[StatusResponse]:
-    if isinstance(self, SerialTCP):
+def get_master_status(self: hDriver | Serial) -> list[StatusResponse]:
+    if isinstance(self, Serial):
         conn = self
     else:
         conn = self.conn
