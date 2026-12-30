@@ -137,8 +137,12 @@ class hDriver(ProjectorTransportDriver):
             return response
 
 
-def get_master_status(self: hDriver) -> list[StatusResponse]:
-    status_all = self.conn.dispatcher.call_handler.call(
+def get_master_status(self: hDriver | SerialTCP) -> list[StatusResponse]:
+    if isinstance(self, SerialTCP):
+        conn = self
+    else:
+        conn = self.conn
+    status_all = conn.dispatcher.call_handler.call(
         "Status_All",
         send_bytes=b"(SST?)",
         recv_prefix=b"SST!",
