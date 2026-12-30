@@ -1,11 +1,31 @@
+from pytk.av.projectors.lens import BaseLensDriver, Lens, LenseDetails, ShutterStates
+from pytk.core.exceptions import FeatureNotSupported, InvalidResponseError
 from pytk.transport.serial import SerialTCP
 
-from ....av.projectors.lens import BaseLensDriver, ShutterStates
-from ....core.exceptions import FeatureNotSupported, InvalidResponseError
 from .driver import encode
 
 
-class ChristieHMountLens(BaseLensDriver):
+class ChristieHMountLens(Lens):
+    def __init__(self, driver: BaseLensDriver, details: LenseDetails):
+        super().__init__(driver, details)
+
+    def set_zoom(self, zoom: float) -> None:
+        return super().set_zoom(zoom)
+
+    def set_focus(self, focus: float) -> None:
+        return super().set_focus(focus)
+
+    @property
+    def zoom(self) -> float:
+        return super().zoom
+
+    @property
+    def focus(self) -> float:
+        return super().focus
+
+
+
+class ChristieHMountLensDriver(BaseLensDriver):
     """
     Driver for Christie H mount lenses
     """
