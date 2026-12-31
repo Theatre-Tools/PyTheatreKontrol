@@ -1,28 +1,16 @@
-from pytk.av.projectors.lens import BaseLensDriver, Lens, LenseDetails, ShutterStates
-from pytk.core.exceptions import FeatureNotSupported, InvalidResponseError
-from pytk.transport.serial import SerialTCP
+from enum import Enum
 
-from .driver import encode
+from pytk.av.projectors.lens import BaseLensDriver, ShutterStates
+from pytk.core.exceptions import DriverError, FeatureNotSupported, InvalidResponseError
+from pytk.transport.serial import Serial
+
+from .driver import encode, get_master_status
 
 
-class ChristieHMountLens(Lens):
-    def __init__(self, driver: BaseLensDriver, details: LenseDetails):
-        super().__init__(driver, details)
-
-    def set_zoom(self, zoom: float) -> None:
-        return super().set_zoom(zoom)
-
-    def set_focus(self, focus: float) -> None:
-        return super().set_focus(focus)
-
-    @property
-    def zoom(self) -> float:
-        return super().zoom
-
-    @property
-    def focus(self) -> float:
-        return super().focus
-
+class LockStates(Enum):
+    UNLOCKED = "unlocked"
+    LOCKED = "locked"
+    UNKNOWN = "unknown"
 
 
 class ChristieHMountLensDriver(BaseLensDriver):
@@ -30,7 +18,7 @@ class ChristieHMountLensDriver(BaseLensDriver):
     Driver for Christie H mount lenses
     """
 
-    def __init__(self, conn: SerialTCP):
+    def __init__(self, conn: Serial):
         self.conn = conn
 
     def get_zoom(self) -> float:
@@ -68,3 +56,28 @@ class ChristieHMountLensDriver(BaseLensDriver):
             self.conn.send(b"(SHU 1)")
         elif not shutter:
             self.conn.send(b"(SHU 0)")
+
+    def get_lens_motors(self) -> LockStates:
+        """Returns the current status of the motors."""
+        """In Chrisites infiniute wisdom, you can't just ask what the motor lock status is
+        you have to ask what the entire projectors status is, and extract from that the motor status
+        """
+        status = get_master_status(self.conn)
+        lockstate = next((d for d in status if d.parameter == "Lens Lock Setting"), None)
+        if lockstate and lockstate.value == "Allow":
+            return LockStates.UNLOCKED
+        elif lockstate:
+            return LockStates.LOCKED
+        else:
+            return LockStates.UNKNOWN
+
+    def set_lens_motors(self, setting: LockStates):
+        try:
+            if setting == LockStates.LOCKED:
+                self.conn.send(b"(LCB+LOCK 1)")
+            elif setting == LockStates.UNLOCKED:
+                self.conn.send(b"(LCB+LOCK 0)")
+            else:
+                raise DriverError("You can't set the lock status to unknown, that would be silly, wouldn't it.")
+        except Exception as e:
+            raise e
