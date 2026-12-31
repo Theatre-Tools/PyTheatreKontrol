@@ -4,17 +4,18 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from pytk.av.projectors.driver import ProjectorTransportDriver
+from pytk.av.projectors.projectorPower import _powerState
 from pytk.av.projectors.source import sourceStatus
+from pytk.core.exceptions import FeatureNotSupported
+from pytk.drivers.christieDigital.christie_H.lens import LockStates
 from pytk.transport.serial import Serial
-
-from ....av.projectors.driver import ProjectorTransportDriver
-from ....av.projectors.projectorPower import _powerState
-from ....core.exceptions import FeatureNotSupported
 
 if TYPE_CHECKING:
     from . import ChristieH
 
 FRAME_RE = re.compile(r"^\(\s*([^!\s]+)!(\S+)\s+(.*)\s*\)$")
+
 
 
 def encode(data) -> bytes:
@@ -58,8 +59,8 @@ class hDriver(ProjectorTransportDriver):
         self.projector = projector
         self.conn = projector.transport
 
-    def _init_tasks(self):
-        status = get_master_status(self)
+    def _status_updator(self, data: bytes):
+        status = [StatusResponse.parse(str(message)) for message in data]
         model = next((d for d in status if d.parameter == "Model Name"), None)
         if model:
             self.projector.model_name = str(model.value)
@@ -79,6 +80,18 @@ class hDriver(ProjectorTransportDriver):
             else:
                 self.projector.tempurature_unit = "°C"
             self.projector.tempurature = float(str(temp.value)[:-1])
+        lockstate = next((d for d in status if d.parameter == "Lens Lock Setting"), None)
+        if lockstate and lockstate.value == "Allow":
+            self.projector.lens.lens_motors.state = LockStates.UNLOCKED
+        elif lockstate:
+            self.projector.lens.lens_motors.state = LockStates.LOCKED
+        else:
+            self.projector.lens.lens_motors.state = LockStates.UNKNOWN
+
+
+    def _init_tasks(self):
+        self.conn.dispatcher.register("Status Updator Background", b"SST!", self._status_updator)
+        self.conn.send(b"(SST?)")
 
     def _background_tasks(self):
         """These tasks run every 5 minutes to update statistical information and other non critical system info.
@@ -90,17 +103,6 @@ class hDriver(ProjectorTransportDriver):
         error = self.conn.dispatcher.call_handler.call("Error", b"LSE?", b"LSE!")
         if error and isinstance(error, bytes):
             self.projector.lasterr = error
-
-        # Get general system infomation and update the projector status
-        status = get_master_status(self)
-        temp = next((d for d in status if d.parameter == "System Temperature"), None)
-        if temp:
-            if str(temp.value).endswith("F"):
-                self.projector.tempurature_unit = "°F"
-            else:
-                self.projector.tempurature_unit = "°C"
-            self.projector.tempurature = float(str(temp.value)[:-1])
-
         time.sleep(300)
 
     def poweron(self):
