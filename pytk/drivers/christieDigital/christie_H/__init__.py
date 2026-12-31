@@ -25,7 +25,7 @@ class ChristieH(Projector):
         self.dhcp: bool | None = None
         self.monthread: threading.Thread | None = None
         self.lens_details = lens
-        self.lens = ChristieHMountLens(driver=ChristieHMountLensDriver(conn=transport), details=lens)
+        self.lens = ChristieHMountLens(driver=ChristieHMountLensDriver(conn=self.transport), details=lens)
         self.features = supportedFeatures(
             zoom=True,
             focus=True,
