@@ -1,6 +1,6 @@
 from enum import Enum
 
-from pytk.av.projectors.lens import BaseLensDriver, ShutterStates
+from pytk.av.projectors.lens import BaseLensDriver, Lens, LenseDetails, ShutterStates
 from pytk.core.exceptions import DriverError, FeatureNotSupported, InvalidResponseError
 from pytk.transport.serial import Serial
 
@@ -81,3 +81,40 @@ class ChristieHMountLensDriver(BaseLensDriver):
                 raise DriverError("You can't set the lock status to unknown, that would be silly, wouldn't it.")
         except Exception as e:
             raise e
+
+
+
+class ChristieLensMotors:
+    def __init__(self, driver: ChristieHMountLensDriver):
+        self.driver = driver
+        self.state = LockStates.UNKNOWN
+
+    def __repr__(self) -> str:
+        return self.state.value
+
+    def lock(self):
+        self.driver.set_lens_motors(LockStates.LOCKED)
+
+    def unlock(self):
+        self.driver.set_lens_motors(LockStates.UNLOCKED)
+
+
+
+class ChristieHMountLens(Lens):
+    def __init__(self, driver: ChristieHMountLensDriver, details: LenseDetails):
+        self.lens_motors = ChristieLensMotors(driver)
+        super().__init__(driver, details)
+
+    def set_zoom(self, zoom: float) -> None:
+        return super().set_zoom(zoom)
+
+    def set_focus(self, focus: float) -> None:
+        return super().set_focus(focus)
+
+    @property
+    def zoom(self) -> float:
+        return super().zoom
+
+    @property
+    def focus(self) -> float:
+        return super().focus
