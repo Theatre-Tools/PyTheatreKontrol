@@ -59,7 +59,7 @@ class ChristieHMountLensDriver(BaseLensDriver):
 
     def get_lens_motors(self) -> LockStates:
         """Returns the current status of the motors."""
-        """In Chrisites infiniute wisdom, you can't just ask what the motor lock status is
+        """In Chrisites infinite wisdom, you can't just ask what the motor lock status is
         you have to ask what the entire projectors status is, and extract from that the motor status
         """
         status = get_master_status(self.conn)
@@ -83,7 +83,6 @@ class ChristieHMountLensDriver(BaseLensDriver):
             raise e
 
 
-
 class ChristieLensMotors:
     def __init__(self, driver: ChristieHMountLensDriver):
         self.driver = driver
@@ -97,7 +96,6 @@ class ChristieLensMotors:
 
     def unlock(self):
         self.driver.set_lens_motors(LockStates.UNLOCKED)
-
 
 
 class ChristieHMountLens(Lens):
