@@ -104,15 +104,24 @@ class hDriver(ProjectorTransportDriver):
         time.sleep(300)
 
     def poweron(self):
+        """This endpoint might not work. I don't have hardware on hand right now, and while the Serial API does not mention these
+        endpoints, the firmware does? If these aren't present in the H-Series, as the documentation suggests, they will be replaced
+        by remote control emulation.
+        """
         self.conn.send(b"(PWR 1)")
 
     def poweroff(self):
+        """See above disclaimer."""
         self.conn.send(b"(PWR 0)")
 
     def cool(self):
         raise FeatureNotSupported("That command is not supported, call poweroff for that functionality")
 
     def get_raw_power_state(self) -> _powerState:
+        """
+        The documentation isn't particularly forthcoming as to the exact response to this request, therfore I've kinda just guessed based on
+        the documentation for similar product lines.
+        """
         response = self.conn.dispatcher.call_handler.call("Get Power State", b"(PWR?)", b"PWR!")
         status = str(response).split("!")[1]
         if status == "000":
