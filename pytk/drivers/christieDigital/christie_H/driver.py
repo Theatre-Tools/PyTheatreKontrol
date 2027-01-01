@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
 FRAME_RE = re.compile(r"^\(\s*([^!\s]+)!(\S+)\s+(.*)\s*\)$")
 
+
 class Christie_H_TestPatterns(IntEnum):
     OFF = 0
     GRID = 1
@@ -74,6 +75,11 @@ class hDriver(ProjectorTransportDriver):
         self.projector = projector
         self.conn = projector.transport
 
+    def raise_unsupported_capability(self):
+        raise FeatureNotSupported(
+            f"The selected projector {self.projector.model_name}, or it's Driver do not support that feature."
+        )
+
     def _status_updator(self, data: bytes):
         status = [StatusResponse.parse(str(message)) for message in data]
         model = next((d for d in status if d.parameter == "Model Name"), None)
@@ -103,7 +109,6 @@ class hDriver(ProjectorTransportDriver):
         else:
             self.projector.lens.lens_motors.state = LockStates.UNKNOWN
 
-
     def _init_tasks(self):
         self.conn.dispatcher.register("Status Updator Background", b"SST!", self._status_updator)
         self.conn.send(b"(SST?)")
@@ -132,7 +137,7 @@ class hDriver(ProjectorTransportDriver):
         self.conn.send(b"(PWR 0)")
 
     def cool(self):
-        raise FeatureNotSupported("That command is not supported, call poweroff for that functionality")
+        self.raise_unsupported_capability()
 
     def get_raw_power_state(self) -> _powerState:
         """
@@ -168,7 +173,7 @@ class hDriver(ProjectorTransportDriver):
         """
         if pattern is None:
             pattern = Christie_H_TestPatterns.OFF
-        #Send command to set the pattern.
+        # Send command to set the pattern.
         self.conn.send(encode(f"(ITP {pattern.value})"))
 
     def set_service_mode(self):
