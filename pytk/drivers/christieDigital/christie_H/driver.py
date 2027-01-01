@@ -185,6 +185,11 @@ class hDriver(ProjectorTransportDriver):
         """
         self.conn.send(b'(UID "service,service")')
 
+    def get_current_configuration(self) -> list[bytes] | bytes | None:
+        """Returns the current configuration. REQUIRES SERVICE MODE."""
+        config = self.conn.dispatcher.call_handler.call("Get current config", b"(PIF+CFVS?)", b"PIF+CFVS!")
+        return config
+
 
 def get_master_status(self: hDriver | Serial) -> list[StatusResponse]:
     if isinstance(self, Serial):

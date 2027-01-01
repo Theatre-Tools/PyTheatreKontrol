@@ -18,3 +18,7 @@ class Christie_H_Service_commands:
     def set_test_pattern(self, pattern: Christie_H_TestPatterns | None = None):
         self.driver.set_test_patterm(pattern)
 
+    def get_current_configuration(self) -> list[bytes] | bytes | None:
+        """Returns the current configuration. REQUIRES SERVICE MODE."""
+        config = self.driver.get_current_configuration()
+        return config
