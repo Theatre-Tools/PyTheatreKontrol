@@ -164,9 +164,9 @@ class Focus:
     def __init__(self, driver: ChristieHMountLensDriver):
         self.driver = driver
 
-    def __call__(self, zoom: Optional[float] = None) -> Any:
-        if zoom:
-            self.driver.set_focus(zoom)
+    def __call__(self, focus: Optional[float] = None) -> Any:
+        if focus:
+            self.driver.set_focus(focus)
         else:
             return self.driver.get_focus()
 
