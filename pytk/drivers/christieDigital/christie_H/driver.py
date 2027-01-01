@@ -112,6 +112,8 @@ class hDriver(ProjectorTransportDriver):
     def _init_tasks(self):
         self.conn.dispatcher.register("Status Updator Background", b"SST!", self._status_updator)
         self.conn.send(b"(SST?)")
+        if self.projector.service_mode_on_boot:
+            self.set_service_mode()
 
     def _background_tasks(self):
         """These tasks run every 5 minutes to update statistical information and other non critical system info.

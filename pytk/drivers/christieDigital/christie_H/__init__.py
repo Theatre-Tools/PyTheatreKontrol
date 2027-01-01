@@ -14,7 +14,15 @@ from .service import Christie_H_Service_commands
 class ChristieH(Projector):
     """A class representing a Christie H series projector."""
 
-    def __init__(self, name: str, device_id: str, serial_number: str, transport: SerialTCP, lens: LenseDetails):
+    def __init__(
+        self,
+        name: str,
+        device_id: str,
+        serial_number: str,
+        transport: SerialTCP,
+        lens: LenseDetails,
+        servive_mode_on_boot: bool = False,
+    ):
         super().__init__(name, device_id, serial_number)
         self.transport = transport
         self._driver = hDriver(self)
@@ -41,6 +49,7 @@ class ChristieH(Projector):
             control_protocols=["Serial over IP", "RS232"],
         )
         self.service_commands = Christie_H_Service_commands(self)
+        self.service_mode_on_boot = servive_mode_on_boot
 
     def connect(self) -> None:
         """Connect to the Christie H series projector."""
