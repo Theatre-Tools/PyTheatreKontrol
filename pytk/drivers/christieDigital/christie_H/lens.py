@@ -141,7 +141,7 @@ class Zoom:
     def __init__(self, driver: ChristieHMountLensDriver):
         self.driver = driver
 
-    def __call__(self, zoom: Optional[float]) -> Any:
+    def __call__(self, zoom: Optional[float] = None) -> Any:
         if zoom:
             self.driver.set_zoom(zoom)
         else:
@@ -159,11 +159,12 @@ class Zoom:
     def nudge_down(self):
         self.driver.nudge_zoom_down()
 
+
 class Focus:
     def __init__(self, driver: ChristieHMountLensDriver):
         self.driver = driver
 
-    def __call__(self, zoom: Optional[float]) -> Any:
+    def __call__(self, zoom: Optional[float] = None) -> Any:
         if zoom:
             self.driver.set_focus(zoom)
         else:
@@ -180,7 +181,6 @@ class Focus:
 
     def nudge_down(self):
         self.driver.nudge_focus_down()
-
 
 
 class ChristieHMountLens(Lens):
