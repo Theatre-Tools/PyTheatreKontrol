@@ -43,6 +43,12 @@ class ChristieHMountLensDriver(BaseLensDriver):
         with self.conn.conn as conn:
             conn.send(encode(sendstring))
 
+    def nudge_focus_up(self):
+        self.conn.send(b"(FCS p)")
+
+    def nudge_focus_down(self):
+        self.conn.send(b"(FCS n)")
+
     def get_shutter_state(self) -> ShutterStates:
         state = self.conn.dispatcher.call_handler.call("Shutter State", b"(SHU?)", b"SHU!")
         if state:
@@ -153,11 +159,35 @@ class Zoom:
     def nudge_down(self):
         self.driver.nudge_zoom_down()
 
+class Focus:
+    def __init__(self, driver: ChristieHMountLensDriver):
+        self.driver = driver
+
+    def __call__(self, zoom: Optional[float]) -> Any:
+        if zoom:
+            self.driver.set_focus(zoom)
+        else:
+            return self.driver.get_focus()
+
+    def get(self):
+        return self.driver.get_focus()
+
+    def set(self, focus: float):
+        self.driver.set_focus(focus)
+
+    def nudge_up(self):
+        self.driver.nudge_focus_up()
+
+    def nudge_down(self):
+        self.driver.nudge_focus_down()
+
+
 
 class ChristieHMountLens(Lens):
     def __init__(self, driver: ChristieHMountLensDriver, details: LenseDetails):
         self.lens_motors = ChristieLensMotors(driver)
         self.zoom = Zoom(driver)
+        self.focus = Focus(driver)
         super().__init__(driver, details)
 
     def set_zoom(self, zoom: float) -> None:
