@@ -86,6 +86,12 @@ class ChristieHMountLensDriver(BaseLensDriver):
         """Homes all the motors for the lens. Will remove all focus and zoom data unless saved as a preset."""
         self.conn.send(b"(LCB+HOME 1)")
 
+    def save_preset(self):
+        self.conn.send(b"(LMS)")
+
+    def apply_preset(self):
+        self.conn.send(b"(LMA)")
+
 
 class ChristieLensMotors:
     def __init__(self, driver: ChristieHMountLensDriver):
@@ -104,6 +110,18 @@ class ChristieLensMotors:
     def home(self):
         """Homes all lense motors, use with caution if you haven't saved your lens configuration as a preset."""
         self.driver.home()
+
+    def save(self):
+        """Saves the current lense positions as the preset."""
+        self.driver.save_preset()
+
+    def load(self):
+        """Loads the currently stored lens positions."""
+        self.driver.apply_preset()
+
+    def apply_preset(self):
+        """Applies the currently stored lens positions."""
+        self.driver.apply_preset()
 
 
 class ChristieHMountLens(Lens):
