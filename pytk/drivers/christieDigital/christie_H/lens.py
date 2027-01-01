@@ -1,4 +1,5 @@
 from enum import Enum
+from typing import Any, Optional
 
 from pytk.av.projectors.lens import BaseLensDriver, Lens, LenseDetails, ShutterStates
 from pytk.core.exceptions import DriverError, FeatureNotSupported, InvalidResponseError
@@ -27,6 +28,12 @@ class ChristieHMountLensDriver(BaseLensDriver):
     def set_zoom(self, zoom: float) -> None:
         sendstring = f"(ZOM {zoom})"
         self.conn.send(encode(sendstring))
+
+    def nudge_zoom_up(self):
+        self.conn.send(b"(ZOM p)")
+
+    def nudge_zoom_down(self):
+        self.conn.send(b"(ZOM n)")
 
     def get_focus(self) -> float:
         raise FeatureNotSupported("The Christie H series does not support focus feedback over it's API")
@@ -124,9 +131,33 @@ class ChristieLensMotors:
         self.driver.apply_preset()
 
 
+class Zoom:
+    def __init__(self, driver: ChristieHMountLensDriver):
+        self.driver = driver
+
+    def __call__(self, zoom: Optional[float]) -> Any:
+        if zoom:
+            self.driver.set_zoom(zoom)
+        else:
+            return self.driver.get_zoom()
+
+    def get(self):
+        return self.driver.get_zoom()
+
+    def set(self, zoom: float):
+        self.driver.set_zoom(zoom)
+
+    def nudge_up(self):
+        self.driver.nudge_zoom_up()
+
+    def nudge_down(self):
+        self.driver.nudge_zoom_down()
+
+
 class ChristieHMountLens(Lens):
     def __init__(self, driver: ChristieHMountLensDriver, details: LenseDetails):
         self.lens_motors = ChristieLensMotors(driver)
+        self.zoom = Zoom(driver)
         super().__init__(driver, details)
 
     def set_zoom(self, zoom: float) -> None:
@@ -136,9 +167,9 @@ class ChristieHMountLens(Lens):
         return super().set_focus(focus)
 
     @property
-    def zoom(self) -> float:
-        return super().zoom
+    def get_zoom(self) -> float:
+        return super().get_zoom
 
     @property
-    def focus(self) -> float:
-        return super().focus
+    def get_focus(self) -> float:
+        return super().get_focus
