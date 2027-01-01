@@ -171,6 +171,13 @@ class hDriver(ProjectorTransportDriver):
         #Send command to set the pattern.
         self.conn.send(encode(f"(ITP {pattern.value})"))
 
+    def set_service_mode(self):
+        """Gives current serial session service privilages.
+        WARNING: I have no idea if this will have detremental effects in the long term, the documentation does little in the way of
+        explaining what it actually does.
+        """
+        self.conn.send(b'(UID "service,service")')
+
 
 def get_master_status(self: hDriver | Serial) -> list[StatusResponse]:
     if isinstance(self, Serial):
