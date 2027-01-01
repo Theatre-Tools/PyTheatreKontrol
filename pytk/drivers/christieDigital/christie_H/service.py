@@ -22,3 +22,6 @@ class Christie_H_Service_commands:
         """Returns the current configuration. REQUIRES SERVICE MODE."""
         config = self.driver.get_current_configuration()
         return config
+    def set_pc_mode(self, enable: bool):
+        """Enables or disables PC mode. REQUIRES SERVICE MODE."""
+        self.driver.set_pc_mode(enable)

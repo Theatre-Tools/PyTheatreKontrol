@@ -190,6 +190,13 @@ class hDriver(ProjectorTransportDriver):
         config = self.conn.dispatcher.call_handler.call("Get current config", b"(PIF+CFVS?)", b"PIF+CFVS!")
         return config
 
+    def set_pc_mode(self, enable: bool):
+        """Enables or disables PC mode. REQUIRES SERVICE MODE."""
+        if enable:
+            self.conn.send(b"(PCM 1)")
+        else:
+            self.conn.send(b"(PCM 0)")
+
 
 def get_master_status(self: hDriver | Serial) -> list[StatusResponse]:
     if isinstance(self, Serial):
