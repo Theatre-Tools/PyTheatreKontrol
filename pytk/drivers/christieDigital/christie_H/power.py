@@ -14,11 +14,11 @@ class ChristieHPower(ProjectorPowerControl):
         self.projector = projector
         self.state: _powerState = _powerState.UNKNOWN
 
-    def power_on(self):
-        self.projector._driver.poweron()
+    def power_on(self) -> None:
+        return super().power_on()
 
-    def power_off(self):
-        self.projector._driver.poweroff()
+    def power_off(self) -> None:
+        return super().power_off()
 
     def cool(self):
         raise UnsupportedCapabilityError(
@@ -26,4 +26,4 @@ class ChristieHPower(ProjectorPowerControl):
         )
 
     def get_power_state(self) -> _powerState:
-        return self.projector._driver.get_raw_power_state()
+        return super().get_power_state()
