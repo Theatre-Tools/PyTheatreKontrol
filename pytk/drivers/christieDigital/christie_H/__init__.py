@@ -5,9 +5,10 @@ from pytk.av.projectors.projector import Projector
 from pytk.av.projectors.supported_features import sourceTypes, supportedFeatures
 from pytk.transport.serial import SerialTCP
 
-from .driver import hDriver
+from .driver import Christie_H_TestPatterns, hDriver
 from .lens import ChristieHMountLens, ChristieHMountLensDriver
 from .power import ChristieHPower
+from .service import Christie_H_Service_commands
 
 
 class ChristieH(Projector):
@@ -39,6 +40,7 @@ class ChristieH(Projector):
             outputs=[],
             control_protocols=["Serial over IP", "RS232"],
         )
+        self.service_commands = Christie_H_Service_commands(self)
 
     def connect(self) -> None:
         """Connect to the Christie H series projector."""
@@ -53,3 +55,6 @@ class ChristieH(Projector):
     def disconnect(self) -> None:
         """Disconnect from the Christie H series projector."""
         self.transport.disconnect()
+
+
+__all__ = ["ChristieH", "Christie_H_TestPatterns"]
