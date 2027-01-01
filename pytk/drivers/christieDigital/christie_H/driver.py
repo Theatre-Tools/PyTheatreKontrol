@@ -2,6 +2,7 @@ import re
 import shlex
 import time
 from dataclasses import dataclass
+from enum import IntEnum
 from typing import TYPE_CHECKING
 
 from pytk.av.projectors.driver import ProjectorTransportDriver
@@ -16,6 +17,20 @@ if TYPE_CHECKING:
 
 FRAME_RE = re.compile(r"^\(\s*([^!\s]+)!(\S+)\s+(.*)\s*\)$")
 
+class Christie_H_TestPatterns(IntEnum):
+    OFF = 0
+    GRID = 1
+    WHITE = 2
+    BLACK = 3
+    CHECKER_BOARD = 4
+    COLOR_BAR = 5
+    RED = 6
+    GREEN = 7
+    BLUE = 8
+    YELLOW = 9
+    MAGENTA = 10
+    CYAN = 11
+    BORESIGHT = 12
 
 
 def encode(data) -> bytes:
@@ -146,6 +161,15 @@ class hDriver(ProjectorTransportDriver):
         response = get_lamp_hours(self.conn, lamp)
         if response:
             return response
+
+    def set_test_patterm(self, pattern: Christie_H_TestPatterns | None = None):
+        """Some test patterns, not sure which (thanks Christie) require the projector to be in service mode,
+        make of that what you will.
+        """
+        if pattern is None:
+            pattern = Christie_H_TestPatterns.OFF
+        #Send command to set the pattern.
+        self.conn.send(encode(f"(ITP {pattern.value})"))
 
 
 def get_master_status(self: hDriver | Serial) -> list[StatusResponse]:
