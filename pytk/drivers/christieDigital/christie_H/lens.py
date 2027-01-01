@@ -86,6 +86,7 @@ class ChristieHMountLensDriver(BaseLensDriver):
         """Homes all the motors for the lens. Will remove all focus and zoom data unless saved as a preset."""
         self.conn.send(b"(LCB+HOME 1)")
 
+
 class ChristieLensMotors:
     def __init__(self, driver: ChristieHMountLensDriver):
         self.driver = driver
@@ -101,6 +102,7 @@ class ChristieLensMotors:
         self.driver.set_lens_motors(LockStates.UNLOCKED)
 
     def home(self):
+        """Homes all lense motors, use with caution if you haven't saved your lens configuration as a preset."""
         self.driver.home()
 
 
