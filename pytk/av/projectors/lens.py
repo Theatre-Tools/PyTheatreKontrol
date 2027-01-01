@@ -67,7 +67,7 @@ class Lens:
         self.driver.set_zoom(zoom=zoom)
 
     @property
-    def zoom(self) -> float:
+    def get_zoom(self) -> float:
         return self.driver.get_zoom()
 
     def set_focus(self, focus: float) -> None:
@@ -76,5 +76,5 @@ class Lens:
         self.driver.set_focus(focus=focus)
 
     @property
-    def focus(self) -> float:
+    def get_focus(self) -> float:
         return self.driver.get_focus()
